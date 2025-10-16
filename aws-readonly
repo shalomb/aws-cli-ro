@@ -1,0 +1,40 @@
+#!/bin/bash
+
+# AWS CLI Read-Only Wrapper
+# Only allows read operations (list, describe, get, head commands)
+
+readonly_patterns=(
+    "list"
+    "describe"
+    "get"
+    "head"
+    "show"
+    "explain"
+    "help"
+    "--help"
+    "-h"
+    "version"
+    "--version"
+)
+
+# Check if any argument matches read-only patterns
+is_readonly=false
+for arg in "$@"; do
+    for pattern in "${readonly_patterns[@]}"; do
+        if [[ "$arg" == *"$pattern"* ]]; then
+            is_readonly=true
+            break 2
+        fi
+    done
+done
+
+# Block write operations
+if [ "$is_readonly" = false ]; then
+    echo "❌ Error: Only read-only AWS operations are allowed" >&2
+    echo "Allowed operations: list*, describe*, get*, head*, show*, help, version" >&2
+    echo "Attempted command: aws $*" >&2
+    exit 1
+fi
+
+# Execute the original AWS CLI with all arguments
+exec /usr/local/bin/aws-original "$@"
